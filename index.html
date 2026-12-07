@@ -1,1 +1,206 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b1120">
+<title>HZR AI</title>
 
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #0b1120;
+  color: white;
+  font-family: sans-serif;
+}
+
+header {
+  padding: 22px;
+  text-align: center;
+  background: #111d33;
+  border-bottom: 1px solid #263b67;
+}
+
+.logo {
+  width: 65px;
+  height: 65px;
+  margin: auto;
+  border-radius: 20px;
+  background: #2878d0;
+  display: grid;
+  place-items: center;
+  font-size: 25px;
+  font-weight: bold;
+}
+
+h2 { color: #70b7ff; margin-bottom: 5px; }
+
+.status {
+  color: #65df9b;
+  font-size: 13px;
+}
+
+#chat {
+  height: calc(100dvh - 210px);
+  overflow-y: auto;
+  padding: 18px;
+}
+
+.message {
+  padding: 13px 16px;
+  margin: 12px 0;
+  border-radius: 15px;
+  line-height: 2;
+  white-space: pre-wrap;
+  max-width: 88%;
+  overflow-wrap: anywhere;
+}
+
+.bot { background: #1b2b46; margin-left: auto; }
+.user { background: #2469b5; margin-right: auto; }
+
+.input-area {
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  padding: 14px;
+  display: flex;
+  gap: 9px;
+  background: #111d33;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #34496a;
+  border-radius: 13px;
+  background: #1b2b46;
+  color: white;
+  font-size: 16px;
+}
+
+button {
+  border: none;
+  background: #2878d0;
+  color: white;
+  border-radius: 13px;
+  padding: 12px 18px;
+  font-size: 16px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">HZR</div>
+  <h2>HZR AI</h2>
+  <div class="status">● سیستم آماده است</div>
+  <p>دستیار هوشمند شخصی</p>
+</header>
+
+<div id="chat">
+  <div class="message bot">
+    سلام! من HZR هستم.
+    چه چیزی امروز یاد بگیرم؟
+  </div>
+</div>
+
+<div class="input-area">
+  <input id="input" placeholder="پیامت را بنویس...">
+  <button id="send">ارسال</button>
+</div>
+
+<script>
+const input = document.getElementById("input");
+const button = document.getElementById("send");
+const chat = document.getElementById("chat");
+
+let brain = {};
+
+try {
+  brain = JSON.parse(
+    localStorage.getItem("HZR_BRAIN") || "{}"
+  );
+} catch (e) {
+  brain = {};
+}
+
+function showMessage(text, sender) {
+  const div = document.createElement("div");
+  div.className = sender;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function reply(message) {
+  let answer = "";
+
+  if (message.startsWith("یاد بگیر")) {
+    const data = message
+      .replace("یاد بگیر", "")
+      .trim()
+      .split("|");
+
+    if (data.length === 2 &&
+        data[0].trim() &&
+        data[1].trim()) {
+
+      brain[data[0].trim()] = data[1].trim();
+
+      localStorage.setItem(
+        "HZR_BRAIN",
+        JSON.stringify(brain)
+      );
+
+      answer = "یاد گرفتم! اطلاعات را ذخیره کردم.";
+    } else {
+      answer = "مثال: یاد بگیر اسم من چیست؟ | علی";
+    }
+
+  } else if (message === "چی یاد گرفتی؟") {
+
+    answer = Object.entries(brain)
+      .map(([q, a]) => q + " ← " + a)
+      .join("\n") || "هنوز چیزی یاد نگرفته‌ام.";
+
+  } else if (brain[message]) {
+
+    answer = brain[message];
+
+  } else if (message.includes("سلام")) {
+
+    answer = "سلام! خوش آمدی. چطور کمکت کنم؟";
+
+  } else {
+
+    answer = "جواب این سؤال را هنوز نمی‌دانم.\nمی‌توانی به من یاد بدهی:\nیاد بگیر سوال | جواب";
+  }
+
+  return answer;
+}
+
+function sendMessage() {
+  const message = input.value.trim();
+  if (!message) return;
+
+  showMessage(message, "user");
+  showMessage(reply(message), "bot");
+
+  input.value = "";
+  input.focus();
+}
+
+button.addEventListener("click", sendMessage);
+
+input.addEventListener("keydown", function(e) {
+  if (e.key === "Enter") sendMessage();
+});
+</script>
+
+</body>
+</html>
